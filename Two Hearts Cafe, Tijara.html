@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two Hearts Cafe, Tijara</title>
+<meta name="claude:search" content="Website for Two Hearts Cafe in Tijara. Visitors browse the food menu; an admin panel adds, edits and removes dishes. Signboard-inspired charcoal and red design.">
+<link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Mukta:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#202329;--mute:#626975;--red:#c9152f;--line:#cfd4da;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d22;--card:#262930;--ink:#f1f2f4;--mute:#aab0ba;--red:#ff5268;--line:#424753;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1d22;--card:#262930;--ink:#f1f2f4;--mute:#aab0ba;--red:#ff5268;--line:#424753;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif}
+header{background:#24272d;color:#fff;text-align:center;padding:36px 16px 30px;border-bottom:10px dotted #aeb4bd}
+header p{margin:0;letter-spacing:.04em}
+h1{font:400 clamp(2.6rem,12vw,5rem)/1.2 "Kaushan Script",cursive;margin:6px 0;color:#ff4059}
+main{max-width:640px;margin:auto;padding:24px 16px}
+h2{font-size:1.6rem;margin:8px 0}h3{margin:22px 0 4px;color:var(--red)}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}.item small{display:block;color:var(--mute)}
+button,input{font:inherit;border-radius:8px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+input{width:100%;margin:5px 0}.item img{width:72px;height:72px;object-fit:cover;border-radius:10px}.item{flex-wrap:wrap}
+#admin{background:var(--card);border-radius:14px;padding:18px;margin-top:28px}
+[hidden]{display:none!important}footer{text-align:center;padding:24px;color:var(--mute)}
+</style></head><body>
+<header><p>Praveen Pranks</p><h1>Two Hearts Cafe</h1><p>Tijara ♥ Dosto aur family ke saath aaiye</p></header>
+<main>
+<h2>Hamara menu</h2>
+<p id="note"></p>
+<div id="menu"></div>
+<p><button id="open">Admin login</button></p>
+<section id="admin" hidden>
+ <div id="login">
+  <h2>Admin login</h2>
+  <input id="u" placeholder="Username" autocomplete="username">
+  <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+  <button class="main" id="in">Login</button>
+ </div>
+ <div id="panel" hidden>
+  <h2 id="ft">Naya food add karein</h2>
+  <input id="n" placeholder="Food ka naam" maxlength="60">
+  <input id="c" placeholder="Category (jaise Snacks, Drinks)" maxlength="30">
+  <input id="pr" type="number" min="0" placeholder="Price (₹)">
+  <input id="d" placeholder="Chhoti description (optional)" maxlength="120">
+  <label>Food ki photo<input id="f" type="file" accept="image/*"></label>
+  <button class="main" id="save">Save food</button>
+  <button id="cancel">Clear</button>
+  <button id="out">Logout</button>
+ </div>
+ <p id="msg" role="status"></p>
+</section>
+</main>
+<footer>Two Hearts Cafe, Tijara</footer>
+<script>
+const $=id=>document.getElementById(id);
+const sample=[{n:"Two Hearts Special Sandwich",c:"Snacks"},{n:"Veg Burger",c:"Snacks"},{n:"Cold Coffee",c:"Drinks"}];
+let assets=null,col=null,items=[],admin=false,edit=null,armed=null;
+const say=t=>$("msg").textContent=t;
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+ const list=items.length?items:sample;
+ $("note").textContent=items.length?"":"Ye sample menu hai. Asli items aur price jald aayenge.";
+ $("menu").replaceChildren();
+ const groups={};
+ list.forEach(i=>(groups[i.c||"Other"]??=[]).push(i));
+ for(const [g,a] of Object.entries(groups)){
+  $("menu").append(el("h3",g));
+  a.forEach(i=>{
+   const row=el("div","","item"),info=el("div");
+   info.append(el("b",i.n),el("small",i.d||""));
+   if(i.img){const m=el("img");m.src="/_blob/"+encodeURIComponent(i.img);m.alt=i.n;row.append(m)}
+   row.append(info,el("b",i.p?"₹"+i.p:""));
+   if(admin&&i.id){
+    const e=el("button","Edit"),x=el("button",armed===i.id?"Pakka?":"Delete");
+    e.onclick=()=>{edit=i.id;$("f").value="";$("n").value=i.n;$("c").value=i.c;$("pr").value=i.p;$("d").value=i.d;$("ft").textContent="Food edit karein";$("n").focus()};
+    x.onclick=async()=>{
+     if(armed!==i.id){armed=i.id;render();return}
+     try{await col.doc(i.id).delete();say("Delete ho gaya.")}catch{say("Delete nahi hua. Owner account se login karein.")}
+    };
+    row.append(e,x);
+   }
+   $("menu").append(row);
+  });
+ }
+}
+function clear(){edit=null;["n","c","pr","d","f"].forEach(k=>$(k).value="");$("ft").textContent="Naya food add karein"}
+$("open").onclick=()=>{$("admin").hidden=!$("admin").hidden;$("admin").scrollIntoView()};
+$("in").onclick=()=>{
+ if($("u").value.trim()==="admin"&&$("p").value==="TwoHearts@123"){admin=true;$("login").hidden=true;$("panel").hidden=false;$("p").value="";say("");render()}
+ else say("Username ya password galat hai.");
+};
+$("out").onclick=()=>{admin=false;clear();say("");$("login").hidden=false;$("panel").hidden=true;render()};
+$("cancel").onclick=clear;
+$("save").onclick=async()=>{
+ const v={n:$("n").value.trim(),c:$("c").value.trim()||"Other",p:$("pr").value,d:$("d").value.trim()};
+ if(!v.n)return say("Food ka naam likhein.");
+ if(!col)return say("Database abhi connect nahi hai. Sign in karke thodi der baad try karein.");
+ const file=$("f").files[0],old=items.find(i=>i.id===edit);
+ if(old&&old.img)v.img=old.img;
+ $("save").disabled=true;
+ if(file){
+  try{
+   if(!assets)throw 0;
+   say("Photo upload ho rahi hai…");
+   const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),cv=el("canvas");
+   cv.width=b.width*k;cv.height=b.height*k;
+   const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(b,0,0,cv.width,cv.height);
+   const small=await new Promise(r=>cv.toBlob(r,"image/jpeg",.82));
+   v.img=(await assets.upload(small)).id;
+  }catch{say("Photo upload nahi hui. JPG ya PNG photo se, owner account par try karein.");$("save").disabled=false;return}
+ }
+ try{await (edit?col.doc(edit):col.doc("f"+Date.now())).set(v);clear();say("Save ho gaya.")}
+ catch{say("Save nahi hua. Owner account se try karein.")}
+ $("save").disabled=false;
+};
+render();
+(async()=>{
+ if(!window.claude)return;
+ window.claude.use("assets").then(a=>assets=a);
+ const db=await window.claude.use("db");
+ if(!db)return;
+ col=db.collection("menu");
+ col.onSnapshot(s=>{items=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>say("Menu load nahi hua."));
+})();
+</script></body></html>
